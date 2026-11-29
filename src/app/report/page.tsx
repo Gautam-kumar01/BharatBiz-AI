@@ -113,6 +113,7 @@ function ReportWizardInner() {
   const computeVisualStats = (dataUrl: string) =>
     new Promise<{
       lightLowSatRatio: number;
+      lowSatMidRatio: number;
       darkRatio: number;
       avgBrightness: number;
       edgeScore: number;
@@ -125,12 +126,19 @@ function ReportWizardInner() {
         canvas.height = size;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve({ lightLowSatRatio: 0, darkRatio: 0, avgBrightness: 128, edgeScore: 20 });
+          resolve({
+            lightLowSatRatio: 0,
+            lowSatMidRatio: 0,
+            darkRatio: 0,
+            avgBrightness: 128,
+            edgeScore: 20,
+          });
           return;
         }
         ctx.drawImage(img, 0, 0, size, size);
         const { data } = ctx.getImageData(0, 0, size, size);
         let lightLowSat = 0;
+        let lowSatMid = 0;
         let dark = 0;
         let sumB = 0;
         let edgeSum = 0;
@@ -145,6 +153,7 @@ function ReportWizardInner() {
           const sat = max === 0 ? 0 : (max - min) / max;
           sumB += brightness;
           if (brightness > 155 && sat < 0.22) lightLowSat++;
+          if (brightness > 95 && sat < 0.22) lowSatMid++;
           if (brightness < 50) dark++;
           if (i >= 4) {
             const prevB = (data[i - 4] + data[i - 3] + data[i - 2]) / 3;
@@ -153,13 +162,20 @@ function ReportWizardInner() {
         }
         resolve({
           lightLowSatRatio: Number((lightLowSat / total).toFixed(3)),
+          lowSatMidRatio: Number((lowSatMid / total).toFixed(3)),
           darkRatio: Number((dark / total).toFixed(3)),
           avgBrightness: Number((sumB / total).toFixed(1)),
           edgeScore: Number((edgeSum / total).toFixed(2)),
         });
       };
       img.onerror = () =>
-        resolve({ lightLowSatRatio: 0, darkRatio: 0, avgBrightness: 128, edgeScore: 20 });
+        resolve({
+          lightLowSatRatio: 0,
+          lowSatMidRatio: 0,
+          darkRatio: 0,
+          avgBrightness: 128,
+          edgeScore: 20,
+        });
       img.src = dataUrl;
     });
 
@@ -185,9 +201,21 @@ function ReportWizardInner() {
       const data = await res.json();
       if (res.ok && typeof data.matches_category === 'boolean') {
         setPhotoVerification(data);
+      } else {
+        setPhotoVerification({
+          matches_category: false,
+          detected_subject: 'Verification unavailable',
+          reason: data.error || 'Could not verify photo relevance. Please retry.',
+          provider: 'client-guard',
+        });
       }
     } catch {
-      // Allow upload if verification network call fails
+      setPhotoVerification({
+        matches_category: false,
+        detected_subject: 'Network error',
+        reason: 'Could not reach photo verification service. Please retry.',
+        provider: 'client-guard',
+      });
     } finally {
       setPhotoChecking(false);
     }
@@ -500,7 +528,7 @@ function ReportWizardInner() {
   const descQualityError = getDescriptionError(description);
   const photoMissing = !photoDataUrl;
   const photoBlocked = Boolean(
-    photoMissing || photoChecking || photoVerification?.matches_category === false
+    photoMissing || photoChecking || photoVerification?.matches_category !== true
   );
   const step1Valid =
     trimmedLen >= MIN_DESCRIPTION_LENGTH &&
