@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getSmsProviderMode } from '@/lib/sms';
 import { isNeonConfigured } from '@/lib/store';
 
 export async function GET() {
@@ -9,6 +10,7 @@ export async function GET() {
     ai_provider_mode: process.env.GEMINI_API_KEY
       ? 'external-with-deterministic-fallback'
       : 'deterministic-rules-fallback',
+    sms_provider_mode: getSmsProviderMode(),
     timestamp: new Date().toISOString(),
   });
 }

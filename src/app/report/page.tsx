@@ -94,6 +94,8 @@ function ReportWizardInner() {
     mode: string;
     masked_phone?: string;
     preview_message?: string;
+    message_sid?: string;
+    error_hint?: string;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -1264,12 +1266,26 @@ function ReportWizardInner() {
                     : `Simulated Demo SMS Preview (${smsResult.masked_phone})`}
                 </span>
                 <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1B4332] border border-emerald-200">
-                  {smsResult.mode === 'simulated_demo' ? 'Simulated Preview' : smsResult.mode}
+                  {smsResult.mode === 'simulated_demo'
+                    ? 'Simulated Preview'
+                    : smsResult.mode === 'twilio'
+                      ? 'Twilio SMS'
+                      : smsResult.mode}
                 </span>
               </div>
               <p className="rounded-lg bg-white p-2.5 font-mono text-[11px] text-[#1C1917] border border-emerald-200">
                 {smsResult.preview_message}
               </p>
+              {smsResult.message_sid && (
+                <p className="text-[11px] text-[#1B4332] font-mono">
+                  Twilio SID: {smsResult.message_sid}
+                </p>
+              )}
+              {!smsResult.delivered && smsResult.error_hint && (
+                <p className="text-[11px] text-[#92400E]">
+                  {smsResult.error_hint}
+                </p>
+              )}
             </div>
           )}
 

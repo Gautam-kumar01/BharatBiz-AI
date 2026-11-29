@@ -199,6 +199,7 @@ export async function POST(request: Request) {
     trackingCode,
     localityName: locality.name_en,
     lang: preferredLanguage,
+    baseUrl: process.env.NEXT_PUBLIC_APP_URL?.trim() || new URL(request.url).origin,
   });
 
   // Security: status is always 'received' on creation; mass-assignment of status/department is ignored
