@@ -165,13 +165,13 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Hero Illustration Banner */}
+          {/* Right Hero Illustration Banner (dark espresso backdrop so white/orange/green text pops clearly) */}
           <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-3xl border border-[#FDE68A] bg-white shadow-[0_20px_45px_-15px_rgba(234,88,12,0.22)]">
+            <div className="overflow-hidden rounded-3xl border border-[#F59E0B]/40 bg-gradient-to-br from-[#292524] via-[#1C1917] to-[#0C0A09] p-3 shadow-[0_20px_45px_-15px_rgba(234,88,12,0.3)]">
               <img
                 src="/bharatbiz-hero.png"
                 alt="BharatBiz AI — Your Voice. Better Streets. Cleaner India. Report, Verify, Resolve."
-                className="w-full h-auto object-cover"
+                className="w-full h-auto rounded-2xl object-contain"
               />
             </div>
           </div>
