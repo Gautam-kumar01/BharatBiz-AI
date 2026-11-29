@@ -139,7 +139,7 @@ export interface PublicTrackingProjection {
   is_demo_record: boolean;
 }
 
-export type StaffRole = 'admin' | 'operator';
+export type StaffRole = 'admin' | 'municipal_head' | 'field_operator' | 'inspector';
 
 export interface OperatorAccount {
   id: string;

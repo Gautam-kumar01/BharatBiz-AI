@@ -53,6 +53,40 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
   }
 
+  // Enforce role-specific permissions on the server
+  if (operator.role === 'inspector') {
+    const tryingMutation =
+      (typeof body.next_status === 'string' && body.next_status !== existing.status) ||
+      (typeof body.category === 'string' && body.category !== existing.category) ||
+      (typeof body.priority === 'string' && body.priority !== existing.priority) ||
+      Boolean(body.assigned_department);
+    if (tryingMutation) {
+      return NextResponse.json(
+        {
+          error:
+            'Area Inspector role can only add staff inspection notes and cannot change ticket status or routing.',
+        },
+        { status: 403 }
+      );
+    }
+  }
+
+  if (operator.role === 'field_operator' && typeof body.next_status === 'string') {
+    if (
+      body.next_status === 'unable_to_proceed' ||
+      existing.status === 'resolved' ||
+      existing.status === 'unable_to_proceed'
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Field Operator role cannot reject cases or reopen closed tickets. Escalate to Municipal Head or Admin.',
+        },
+        { status: 403 }
+      );
+    }
+  }
+
   // Validate state transition if next_status is provided
   let nextStatus: TicketStatus | undefined;
   if (typeof body.next_status === 'string' && body.next_status !== existing.status) {

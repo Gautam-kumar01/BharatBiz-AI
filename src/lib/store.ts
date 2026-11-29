@@ -13,12 +13,22 @@ import {
   OverviewMetrics,
   PublicTrackingProjection,
   ReportRecord,
+  StaffRole,
 } from './types';
+
+interface PasswordOtpRecord {
+  id: string;
+  username: string;
+  otp_hash: string;
+  expires_at: string;
+  used: boolean;
+}
 
 interface DatabaseSchema {
   reports: ReportRecord[];
   audit_events: AuditEvent[];
   operators?: OperatorAccount[];
+  password_otps?: PasswordOtpRecord[];
 }
 
 const DATA_DIR = path.join(process.cwd(), '.data');
@@ -488,6 +498,15 @@ async function ensureNeonSchema() {
         created_at TIMESTAMPTZ NOT NULL
       )
     `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS bharatbiz_password_otps (
+        id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        otp_hash TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        used BOOLEAN NOT NULL DEFAULT FALSE
+      )
+    `;
 
     const existing = await sql`SELECT COUNT(*)::int AS cnt FROM bharatbiz_reports`;
     const count = existing[0]?.cnt ?? 0;
@@ -673,6 +692,25 @@ export async function logAuditEvent(
   saveLocalDb(db);
 }
 
+export async function listAuditEvents(limit = 40): Promise<AuditEvent[]> {
+  const sql = await ensureNeonSchema();
+  if (sql) {
+    const rows =
+      await sql`SELECT id, action, actor_id, actor_role, target_id, outcome, timestamp FROM bharatbiz_audit_events ORDER BY timestamp DESC LIMIT ${limit}`;
+    return rows.map((r) => ({
+      id: r.id as string,
+      action: r.action as string,
+      actor_id: r.actor_id as string,
+      actor_role: r.actor_role as 'operator' | 'system' | 'public',
+      target_id: (r.target_id as string) || undefined,
+      outcome: r.outcome as 'success' | 'failure' | 'blocked',
+      timestamp: new Date(r.timestamp as string).toISOString(),
+    }));
+  }
+  const db = ensureLocalDb();
+  return [...db.audit_events].slice(0, limit);
+}
+
 export async function listOperators(): Promise<OperatorAccount[]> {
   const sql = await ensureNeonSchema();
   if (sql) {
@@ -682,7 +720,7 @@ export async function listOperators(): Promise<OperatorAccount[]> {
       id: r.id as string,
       username: r.username as string,
       name: r.name as string,
-      role: r.role as 'admin' | 'operator',
+      role: r.role as StaffRole,
       assigned_locality_id: r.assigned_locality_id as string,
       password_hash: r.password_hash as string,
       active: Boolean(r.active),
@@ -708,7 +746,7 @@ export async function findOperatorByUsername(
       id: r.id as string,
       username: r.username as string,
       name: r.name as string,
-      role: r.role as 'admin' | 'operator',
+      role: r.role as StaffRole,
       assigned_locality_id: r.assigned_locality_id as string,
       password_hash: r.password_hash as string,
       active: Boolean(r.active),
@@ -755,7 +793,7 @@ export async function setOperatorActiveStatus(
       id: r.id as string,
       username: r.username as string,
       name: r.name as string,
-      role: r.role as 'admin' | 'operator',
+      role: r.role as StaffRole,
       assigned_locality_id: r.assigned_locality_id as string,
       password_hash: r.password_hash as string,
       active: Boolean(r.active),
@@ -771,6 +809,101 @@ export async function setOperatorActiveStatus(
   db.operators = list;
   saveLocalDb(db);
   return list[idx];
+}
+
+export async function deleteOperatorAccount(id: string): Promise<boolean> {
+  const sql = await ensureNeonSchema();
+  if (sql) {
+    const rows = await sql`
+      DELETE FROM bharatbiz_operators
+      WHERE id = ${id}
+      RETURNING id
+    `;
+    return rows.length > 0;
+  }
+  const db = ensureLocalDb();
+  const list = db.operators || [];
+  const next = list.filter((o) => o.id !== id);
+  if (next.length === list.length) return false;
+  db.operators = next;
+  saveLocalDb(db);
+  return true;
+}
+
+export async function updateOperatorPasswordHash(
+  username: string,
+  newPasswordHash: string
+): Promise<boolean> {
+  const clean = username.trim().toLowerCase();
+  const sql = await ensureNeonSchema();
+  if (sql) {
+    const rows = await sql`
+      UPDATE bharatbiz_operators
+      SET password_hash = ${newPasswordHash}
+      WHERE LOWER(username) = ${clean}
+      RETURNING id
+    `;
+    return rows.length > 0;
+  }
+  const db = ensureLocalDb();
+  const list = db.operators || [];
+  const idx = list.findIndex((o) => o.username.toLowerCase() === clean);
+  if (idx === -1) return false;
+  list[idx] = { ...list[idx], password_hash: newPasswordHash };
+  db.operators = list;
+  saveLocalDb(db);
+  return true;
+}
+
+export async function savePasswordOtp(record: PasswordOtpRecord): Promise<void> {
+  const sql = await ensureNeonSchema();
+  if (sql) {
+    await sql`
+      INSERT INTO bharatbiz_password_otps (id, username, otp_hash, expires_at, used)
+      VALUES (${record.id}, ${record.username.toLowerCase()}, ${record.otp_hash}, ${record.expires_at}::timestamptz, ${record.used})
+    `;
+    return;
+  }
+  const db = ensureLocalDb();
+  db.password_otps = [record, ...(db.password_otps || [])].slice(0, 100);
+  saveLocalDb(db);
+}
+
+export async function verifyAndConsumePasswordOtp(
+  username: string,
+  otpHash: string
+): Promise<boolean> {
+  const clean = username.trim().toLowerCase();
+  const nowIso = new Date().toISOString();
+  const sql = await ensureNeonSchema();
+  if (sql) {
+    const rows = await sql`
+      SELECT id FROM bharatbiz_password_otps
+      WHERE LOWER(username) = ${clean}
+        AND otp_hash = ${otpHash}
+        AND used = FALSE
+        AND expires_at > ${nowIso}::timestamptz
+      ORDER BY expires_at DESC
+      LIMIT 1
+    `;
+    if (rows.length === 0) return false;
+    await sql`UPDATE bharatbiz_password_otps SET used = TRUE WHERE id = ${rows[0].id}`;
+    return true;
+  }
+  const db = ensureLocalDb();
+  const otps = db.password_otps || [];
+  const idx = otps.findIndex(
+    (o) =>
+      o.username.toLowerCase() === clean &&
+      o.otp_hash === otpHash &&
+      !o.used &&
+      new Date(o.expires_at).getTime() > Date.now()
+  );
+  if (idx === -1) return false;
+  otps[idx] = { ...otps[idx], used: true };
+  db.password_otps = otps;
+  saveLocalDb(db);
+  return true;
 }
 
 export function toPublicProjection(report: ReportRecord): PublicTrackingProjection {

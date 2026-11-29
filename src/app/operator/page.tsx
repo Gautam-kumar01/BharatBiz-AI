@@ -21,13 +21,16 @@ import {
   INDORE_LOCALITIES,
   ISSUE_CATEGORIES,
   PRIORITY_LABELS,
+  STAFF_ROLE_LABELS,
   STATUS_META,
 } from '@/lib/constants';
 import {
+  AuditEvent,
   DemoDepartmentId,
   IssueCategory,
   PriorityLevel,
   ReportRecord,
+  StaffRole,
   TicketStatus,
 } from '@/lib/types';
 
@@ -35,7 +38,7 @@ interface OperatorInfo {
   id: string;
   username: string;
   name: string;
-  role: 'admin' | 'operator';
+  role: StaffRole;
   assigned_locality_id: string;
 }
 
@@ -43,11 +46,28 @@ interface ProvisionedOperator {
   id: string;
   username: string;
   name: string;
-  role: string;
+  role: 'municipal_head' | 'field_operator' | 'inspector';
   assigned_locality_id: string;
   active: boolean;
   created_by: string;
   created_at: string;
+}
+
+interface AdminOverviewData {
+  total_problems: number;
+  total_operators: number;
+  active_operators: number;
+  revoked_operators: number;
+  area_coverage: Array<{
+    locality_id: string;
+    locality_name: string;
+    zone_label: string;
+    total_problems: number;
+    open_problems: number;
+    resolved_problems: number;
+    assigned_operators: Array<{ id: string; name: string; username: string; role: string }>;
+  }>;
+  audit_events: AuditEvent[];
 }
 
 export default function OperatorConsolePage() {
@@ -77,15 +97,37 @@ export default function OperatorConsolePage() {
   const [saving, setSaving] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
-  // Admin Access Management state
+  // Admin Access Management & Audit state
   const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [showAuditPanel, setShowAuditPanel] = useState(false);
   const [operatorsList, setOperatorsList] = useState<ProvisionedOperator[]>([]);
+  const [adminOverview, setAdminOverview] = useState<AdminOverviewData | null>(null);
   const [newOpName, setNewOpName] = useState('');
   const [newOpUsername, setNewOpUsername] = useState('');
   const [newOpPassword, setNewOpPassword] = useState('');
+  const [newOpRole, setNewOpRole] = useState<'municipal_head' | 'field_operator' | 'inspector'>(
+    'municipal_head'
+  );
   const [newOpLocality, setNewOpLocality] = useState('vijay_nagar');
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
+  const [emailPreview, setEmailPreview] = useState<{
+    sent: boolean;
+    mode: string;
+    to: string;
+    subject: string;
+    body: string;
+    portal_url?: string;
+    error_hint?: string;
+  } | null>(null);
   const [adminSaving, setAdminSaving] = useState(false);
+
+  // Forgot / Reset Password OTP state
+  const [resetMode, setResetMode] = useState<'none' | 'request' | 'confirm'>('none');
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
 
   const fetchSession = useCallback(async () => {
     setAuthLoading(true);
@@ -137,10 +179,17 @@ export default function OperatorConsolePage() {
   const fetchProvisionedOperators = useCallback(async () => {
     if (operator?.role !== 'admin') return;
     try {
-      const res = await fetch('/api/admin/operators');
-      if (res.ok) {
-        const data = await res.json();
+      const [opsRes, ovRes] = await Promise.all([
+        fetch('/api/admin/operators'),
+        fetch('/api/admin/overview'),
+      ]);
+      if (opsRes.ok) {
+        const data = await opsRes.json();
         setOperatorsList(Array.isArray(data.operators) ? data.operators : []);
+      }
+      if (ovRes.ok) {
+        const ovData = await ovRes.json();
+        setAdminOverview(ovData);
       }
     } catch {
       // ignore
@@ -156,6 +205,7 @@ export default function OperatorConsolePage() {
   const handleGrantOperator = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdminMsg(null);
+    setEmailPreview(null);
     setAdminSaving(true);
     try {
       const res = await fetch('/api/admin/operators', {
@@ -165,6 +215,7 @@ export default function OperatorConsolePage() {
           name: newOpName,
           username: newOpUsername,
           password: newOpPassword,
+          role: newOpRole,
           assigned_locality_id: newOpLocality,
         }),
       });
@@ -176,7 +227,12 @@ export default function OperatorConsolePage() {
       setNewOpName('');
       setNewOpUsername('');
       setNewOpPassword('');
-      setAdminMsg(`Access granted to ${data.operator.name} (${data.operator.username}).`);
+      setAdminMsg(
+        `Access granted to ${data.operator.name} (${STAFF_ROLE_LABELS[newOpRole].label}).`
+      );
+      if (data.email_notification) {
+        setEmailPreview(data.email_notification);
+      }
       await fetchProvisionedOperators();
     } catch {
       setAdminMsg('Network error while granting access.');
@@ -201,6 +257,21 @@ export default function OperatorConsolePage() {
     }
   };
 
+  const handleDeleteOperator = async (id: string, name: string) => {
+    setAdminMsg(null);
+    try {
+      const res = await fetch(`/api/admin/operators?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setAdminMsg(`Deleted operator "${name}" permanently.`);
+        await fetchProvisionedOperators();
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const selected = reports.find((r) => r.id === selectedId) || null;
 
   useEffect(() => {
@@ -215,6 +286,65 @@ export default function OperatorConsolePage() {
       setActionFeedback(null);
     }
   }, [selected?.id]);
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetMsg(null);
+    setResetBusy(true);
+    try {
+      const res = await fetch('/api/operator/reset-password/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: resetEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setResetMsg(data.error || 'Could not send OTP.');
+        return;
+      }
+      setResetMsg(
+        data.demo_otp_preview
+          ? `${data.message} Demo OTP: ${data.demo_otp_preview}`
+          : data.message
+      );
+      setResetMode('confirm');
+    } catch {
+      setResetMsg('Network error requesting OTP.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const handleConfirmOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetMsg(null);
+    setResetBusy(true);
+    try {
+      const res = await fetch('/api/operator/reset-password/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: resetEmail,
+          otp: resetOtp,
+          new_password: resetNewPass,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setResetMsg(data.error || 'Invalid OTP.');
+        return;
+      }
+      setResetMsg(data.message);
+      setResetMode('none');
+      setResetOtp('');
+      setResetNewPass('');
+      setUsername(resetEmail);
+    } catch {
+      setResetMsg('Network error resetting password.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -383,12 +513,87 @@ export default function OperatorConsolePage() {
             </button>
           </form>
 
-          <div className="border-t border-[#E7DFD1] pt-3 text-[11px] text-[#57534E] flex items-start gap-1.5">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-[#EA580C] mt-0.5" aria-hidden="true" />
-            <span>
-              Public users cannot self-register. Contact the system Admin to grant area-level
-              municipal operator credentials.
-            </span>
+          <div className="border-t border-[#E7DFD1] pt-3 space-y-3">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(resetMode === 'none' ? 'request' : 'none');
+                  setResetMsg(null);
+                }}
+                className="text-xs font-bold text-[#EA580C] hover:underline cursor-pointer"
+              >
+                {resetMode === 'none'
+                  ? 'Forgot / Reset Password via Email OTP?'
+                  : 'Back to Sign In'}
+              </button>
+            </div>
+
+            {resetMode === 'request' && (
+              <form onSubmit={handleRequestOtp} className="space-y-2.5 rounded-xl bg-[#FFFBEB] border border-[#FCD34D] p-3.5">
+                <div className="text-xs font-bold text-[#92400E]">Step 1: Enter your Officer Email</div>
+                <input
+                  type="email"
+                  required
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="officer@gmail.com"
+                  className="w-full rounded-lg border border-[#D6CEBF] bg-white px-3 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={resetBusy}
+                  className="w-full rounded-lg bg-[#EA580C] py-2 text-xs font-bold text-white hover:bg-[#C2410C] cursor-pointer"
+                >
+                  {resetBusy ? 'Sending OTP...' : 'Send 6-Digit OTP to Email'}
+                </button>
+              </form>
+            )}
+
+            {resetMode === 'confirm' && (
+              <form onSubmit={handleConfirmOtp} className="space-y-2.5 rounded-xl bg-[#FFFBEB] border border-[#FCD34D] p-3.5">
+                <div className="text-xs font-bold text-[#92400E]">Step 2: Enter OTP &amp; New Password</div>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={resetOtp}
+                  onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="6-digit OTP"
+                  className="w-full rounded-lg border border-[#D6CEBF] bg-white px-3 py-2 text-xs font-mono"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={resetNewPass}
+                  onChange={(e) => setResetNewPass(e.target.value)}
+                  placeholder="New password (min 8 chars)"
+                  className="w-full rounded-lg border border-[#D6CEBF] bg-white px-3 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={resetBusy}
+                  className="w-full rounded-lg bg-[#1B4332] py-2 text-xs font-bold text-white cursor-pointer"
+                >
+                  {resetBusy ? 'Verifying...' : 'Verify OTP & Reset Password'}
+                </button>
+              </form>
+            )}
+
+            {resetMsg && (
+              <p aria-live="polite" className="text-xs font-semibold text-[#1B4332]">
+                {resetMsg}
+              </p>
+            )}
+
+            <div className="text-[11px] text-[#57534E] flex items-start gap-1.5">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-[#EA580C] mt-0.5" aria-hidden="true" />
+              <span>
+                Public users cannot self-register. Contact the system Admin to grant area-level
+                municipal operator credentials.
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -424,21 +629,35 @@ export default function OperatorConsolePage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {operator.role === 'admin' && (
-            <button
-              type="button"
-              onClick={() => setShowAdminPanel((p) => !p)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                showAdminPanel
-                  ? 'border-[#EA580C] bg-[#EA580C] text-white'
-                  : 'border-[#F59E0B] bg-[#FFFBEB] text-[#92400E] hover:bg-[#FEF3C7]'
-              }`}
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {showAdminPanel ? 'Hide Access Manager' : 'Manage Area Operators'} (
-                {operatorsList.length})
-              </span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowAdminPanel((p) => !p)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                  showAdminPanel
+                    ? 'border-[#EA580C] bg-[#EA580C] text-white'
+                    : 'border-[#F59E0B] bg-[#FFFBEB] text-[#92400E] hover:bg-[#FEF3C7]'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {showAdminPanel ? 'Hide Access Manager' : 'Manage Area Operators'} (
+                  {operatorsList.length})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAuditPanel((p) => !p)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                  showAuditPanel
+                    ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                    : 'border-[#D6CEBF] bg-white text-[#1C1917] hover:bg-[#FAF8F3]'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[#EA580C]" aria-hidden="true" />
+                <span>{showAuditPanel ? 'Hide Admin Audit' : 'Admin Audit & Coverage'}</span>
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -476,7 +695,7 @@ export default function OperatorConsolePage() {
             </div>
           </div>
 
-          <form onSubmit={handleGrantOperator} className="grid gap-3 sm:grid-cols-5 items-end">
+          <form onSubmit={handleGrantOperator} className="grid gap-3 sm:grid-cols-6 items-end">
             <div>
               <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
                 Officer Name
@@ -492,14 +711,14 @@ export default function OperatorConsolePage() {
             </div>
             <div>
               <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
-                Email / Username
+                Officer Email
               </label>
               <input
-                type="text"
+                type="email"
                 required
                 value={newOpUsername}
                 onChange={(e) => setNewOpUsername(e.target.value)}
-                placeholder="officer@indore.gov.demo"
+                placeholder="officer@gmail.com"
                 className="w-full rounded-lg border border-[#D6CEBF] bg-white px-2.5 py-2 text-xs"
               />
             </div>
@@ -516,6 +735,24 @@ export default function OperatorConsolePage() {
                 placeholder="Set password"
                 className="w-full rounded-lg border border-[#D6CEBF] bg-white px-2.5 py-2 text-xs"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
+                Assigned Role (Scoped)
+              </label>
+              <select
+                value={newOpRole}
+                onChange={(e) =>
+                  setNewOpRole(
+                    e.target.value as 'municipal_head' | 'field_operator' | 'inspector'
+                  )
+                }
+                className="w-full rounded-lg border border-[#D6CEBF] bg-white px-2.5 py-2 text-xs"
+              >
+                <option value="municipal_head">Municipal Head</option>
+                <option value="field_operator">Field Operator</option>
+                <option value="inspector">Area Inspector (Notes Only)</option>
+              </select>
             </div>
             <div>
               <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
@@ -539,14 +776,42 @@ export default function OperatorConsolePage() {
               disabled={adminSaving}
               className="rounded-lg bg-[#EA580C] px-4 py-2 text-xs font-bold text-white hover:bg-[#C2410C] cursor-pointer"
             >
-              {adminSaving ? 'Granting...' : 'Grant Access'}
+              {adminSaving ? 'Granting...' : 'Grant & Email'}
             </button>
           </form>
+
+          <p className="text-[11px] text-[#92400E] bg-white/80 rounded-lg px-3 py-2 border border-[#FDE68A]">
+            <strong>Role Permission Preview:</strong> {STAFF_ROLE_LABELS[newOpRole].permissionsSummary}
+          </p>
 
           {adminMsg && (
             <p aria-live="polite" className="text-xs font-semibold text-[#1B4332]">
               {adminMsg}
             </p>
+          )}
+
+          {emailPreview && (
+            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#1B4332]">
+                  {emailPreview.sent
+                    ? `Assignment Email Sent to ${emailPreview.to}`
+                    : `Simulated Email Notification Preview (to ${emailPreview.to})`}
+                </span>
+                <span className="rounded bg-white px-2 py-0.5 font-mono text-[10px] border border-emerald-200">
+                  {emailPreview.mode}
+                </span>
+              </div>
+              <div className="font-semibold text-[#1C1917]">Subject: {emailPreview.subject}</div>
+              {emailPreview.error_hint && (
+                <p className="rounded bg-amber-50 border border-amber-300 px-2.5 py-1.5 text-[11px] text-amber-950">
+                  <strong>SMTP Note:</strong> {emailPreview.error_hint}
+                </p>
+              )}
+              <pre className="whitespace-pre-wrap rounded-lg bg-white p-2.5 font-mono text-[11px] text-[#1C1917] border border-emerald-200">
+                {emailPreview.body}
+              </pre>
+            </div>
           )}
 
           {operatorsList.length > 0 && (
@@ -555,7 +820,8 @@ export default function OperatorConsolePage() {
                 <thead>
                   <tr className="border-b border-[#E7DFD1] bg-[#FAF8F3] text-[#57534E]">
                     <th className="px-3 py-2 font-semibold">Officer</th>
-                    <th className="px-3 py-2 font-semibold">Username</th>
+                    <th className="px-3 py-2 font-semibold">Email / Username</th>
+                    <th className="px-3 py-2 font-semibold">Role</th>
                     <th className="px-3 py-2 font-semibold">Assigned Area</th>
                     <th className="px-3 py-2 font-semibold">Status</th>
                     <th className="px-3 py-2 font-semibold">Action</th>
@@ -566,6 +832,9 @@ export default function OperatorConsolePage() {
                     <tr key={op.id}>
                       <td className="px-3 py-2 font-semibold text-[#1C1917]">{op.name}</td>
                       <td className="px-3 py-2 font-mono">{op.username}</td>
+                      <td className="px-3 py-2 font-semibold text-[#92400E]">
+                        {STAFF_ROLE_LABELS[op.role]?.label || op.role}
+                      </td>
                       <td className="px-3 py-2">
                         {op.assigned_locality_id === 'all'
                           ? 'All Indore Areas'
@@ -584,13 +853,22 @@ export default function OperatorConsolePage() {
                         </span>
                       </td>
                       <td className="px-3 py-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleOperator(op.id, !op.active)}
-                          className="rounded border border-[#D6CEBF] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#FAF8F3] cursor-pointer"
-                        >
-                          {op.active ? 'Revoke' : 'Re-enable'}
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleOperator(op.id, !op.active)}
+                            className="rounded border border-[#D6CEBF] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#FAF8F3] cursor-pointer"
+                          >
+                            {op.active ? 'Revoke' : 'Re-enable'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOperator(op.id, op.name)}
+                            className="rounded border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-800 hover:bg-rose-100 cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -598,6 +876,109 @@ export default function OperatorConsolePage() {
               </table>
             </div>
           )}
+        </section>
+      )}
+
+      {/* Admin-Only System Audit & Indore Area Coverage Panel */}
+      {operator.role === 'admin' && showAuditPanel && adminOverview && (
+        <section className="rounded-2xl border border-[#E7DFD1] bg-white p-5 space-y-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7DFD1] pb-3">
+            <div>
+              <h2 className="text-base font-bold text-[#1C1917]">
+                Admin System Audit &amp; Indore Area Coverage
+              </h2>
+              <p className="text-xs text-[#57534E]">
+                Full visibility across all submitted problems, assigned area operators, and
+                security audit events.
+              </p>
+            </div>
+            <div className="flex gap-3 text-xs">
+              <span className="rounded-lg bg-[#FFFBEB] border border-[#FCD34D] px-3 py-1.5 font-bold text-[#92400E]">
+                Total Problems: {adminOverview.total_problems}
+              </span>
+              <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 font-bold text-[#1B4332]">
+                Active Operators: {adminOverview.active_operators}
+              </span>
+              <span className="rounded-lg bg-stone-100 border border-stone-200 px-3 py-1.5 font-bold text-[#57534E]">
+                Audit Events: {adminOverview.audit_events.length}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            {/* Area Coverage */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[#EA580C]">
+                Indore Area Coverage &amp; Problem Counts
+              </h3>
+              <div className="max-h-72 overflow-y-auto rounded-xl border border-[#E7DFD1]">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-[#FAF8F3] border-b border-[#E7DFD1] text-[#57534E]">
+                    <tr>
+                      <th className="px-3 py-2 font-semibold">Indore Area</th>
+                      <th className="px-3 py-2 font-semibold">Issues</th>
+                      <th className="px-3 py-2 font-semibold">Assigned Staff</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E7DFD1]">
+                    {adminOverview.area_coverage.map((area) => (
+                      <tr key={area.locality_id}>
+                        <td className="px-3 py-2 font-semibold text-[#1C1917]">
+                          {area.locality_name}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="font-bold">{area.total_problems}</span>{' '}
+                          <span className="text-[#57534E]">
+                            ({area.open_problems} open)
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {area.assigned_operators.length === 0 ? (
+                            <span className="text-[#78716C]">Unassigned</span>
+                          ) : (
+                            area.assigned_operators.map((o) => `${o.name} (${o.role})`).join(', ')
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Security Audit Log */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[#EA580C]">
+                Recent Security &amp; State Audit Log
+              </h3>
+              <div className="max-h-72 overflow-y-auto rounded-xl border border-[#E7DFD1] divide-y divide-[#E7DFD1]">
+                {adminOverview.audit_events.map((ev) => (
+                  <div key={ev.id} className="px-3 py-2 text-xs flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-[#1C1917]">{ev.action}</span>
+                      <div className="text-[11px] text-[#57534E]">
+                        Actor: {ev.actor_id} {ev.target_id ? `→ ${ev.target_id}` : ''}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          ev.outcome === 'success'
+                            ? 'bg-emerald-100 text-[#1B4332]'
+                            : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {ev.outcome}
+                      </span>
+                      <div className="text-[10px] text-[#78716C] mt-0.5">
+                        {new Date(ev.timestamp).toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </section>
       )}
 
@@ -853,6 +1234,14 @@ export default function OperatorConsolePage() {
                   Human Verification &amp; Routing
                 </h2>
 
+                {operator.role === 'inspector' && (
+                  <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+                    Area Inspector role: You can inspect GPS coordinates, photos, and add
+                    Staff-Only Internal Notes. Status &amp; department changes are restricted to
+                    Field Operators, Municipal Heads, or Admin.
+                  </p>
+                )}
+
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label
@@ -863,9 +1252,10 @@ export default function OperatorConsolePage() {
                     </label>
                     <select
                       id="op-cat"
+                      disabled={operator.role === 'inspector'}
                       value={editCategory}
                       onChange={(e) => setEditCategory(e.target.value as IssueCategory)}
-                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs"
+                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs disabled:opacity-60"
                     >
                       {Object.values(ISSUE_CATEGORIES).map((c) => (
                         <option key={c.id} value={c.id}>
@@ -884,9 +1274,10 @@ export default function OperatorConsolePage() {
                     </label>
                     <select
                       id="op-prio"
+                      disabled={operator.role === 'inspector'}
                       value={editPriority}
                       onChange={(e) => setEditPriority(e.target.value as PriorityLevel)}
-                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs"
+                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs disabled:opacity-60"
                     >
                       {(Object.keys(PRIORITY_LABELS) as PriorityLevel[]).map((p) => (
                         <option key={p} value={p}>
@@ -905,9 +1296,10 @@ export default function OperatorConsolePage() {
                     </label>
                     <select
                       id="op-dept"
+                      disabled={operator.role === 'inspector'}
                       value={editDept}
                       onChange={(e) => setEditDept(e.target.value as DemoDepartmentId | '')}
-                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs"
+                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs disabled:opacity-60"
                     >
                       <option value="">Unassigned</option>
                       {Object.values(DEMO_DEPARTMENTS).map((d) => (
@@ -927,9 +1319,10 @@ export default function OperatorConsolePage() {
                     </label>
                     <select
                       id="op-status"
+                      disabled={operator.role === 'inspector'}
                       value={nextStatus}
                       onChange={(e) => setNextStatus(e.target.value as TicketStatus | '')}
-                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs"
+                      className="w-full rounded-lg border border-[#D6CEBF] bg-[#FAF8F3] p-2 text-xs disabled:opacity-60"
                     >
                       <option value="">
                         Keep current ({STATUS_META[selected.status].label_en})

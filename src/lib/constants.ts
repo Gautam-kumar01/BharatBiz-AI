@@ -10,87 +10,52 @@ export interface LocalityOption {
 }
 
 export const INDORE_LOCALITIES: LocalityOption[] = [
-  {
-    id: 'vijay_nagar',
-    name_en: 'Vijay Nagar',
-    name_hi: 'विजय नगर',
-    zone_label: 'Demo Zone North-East',
-    coarse_lat: 22.753,
-    coarse_lng: 75.894,
-  },
-  {
-    id: 'palasia',
-    name_en: 'Palasia (New & Old)',
-    name_hi: 'पलासिया',
-    zone_label: 'Demo Zone Central',
-    coarse_lat: 22.724,
-    coarse_lng: 75.884,
-  },
-  {
-    id: 'rajwada',
-    name_en: 'Rajwada & Sarafa',
-    name_hi: 'राजवाड़ा एवं सराफा',
-    zone_label: 'Demo Zone Heritage Core',
-    coarse_lat: 22.718,
-    coarse_lng: 75.855,
-  },
-  {
-    id: 'bhawarkuan',
-    name_en: 'Bhawarkuan Square',
-    name_hi: 'भंवरकुआं चौराहा',
-    zone_label: 'Demo Zone South',
-    coarse_lat: 22.692,
-    coarse_lng: 75.868,
-  },
-  {
-    id: 'sudama_nagar',
-    name_en: 'Sudama Nagar',
-    name_hi: 'सुदामा नगर',
-    zone_label: 'Demo Zone West',
-    coarse_lat: 22.696,
-    coarse_lng: 75.833,
-  },
-  {
-    id: 'geeta_bhawan',
-    name_en: 'Geeta Bhawan',
-    name_hi: 'गीता भवन',
-    zone_label: 'Demo Zone Central',
-    coarse_lat: 22.716,
-    coarse_lng: 75.881,
-  },
-  {
-    id: 'sapna_sangeeta',
-    name_en: 'Sapna Sangeeta Road',
-    name_hi: 'सपना संगीता रोड',
-    zone_label: 'Demo Zone Central-South',
-    coarse_lat: 22.704,
-    coarse_lng: 75.871,
-  },
-  {
-    id: 'nipania',
-    name_en: 'Nipania',
-    name_hi: 'निपानिया',
-    zone_label: 'Demo Zone North-East',
-    coarse_lat: 22.768,
-    coarse_lng: 75.913,
-  },
-  {
-    id: 'mahalaxmi_nagar',
-    name_en: 'Mahalaxmi Nagar',
-    name_hi: 'महालक्ष्मी नगर',
-    zone_label: 'Demo Zone East',
-    coarse_lat: 22.755,
-    coarse_lng: 75.908,
-  },
-  {
-    id: 'rau',
-    name_en: 'Rau',
-    name_hi: 'राऊ',
-    zone_label: 'Demo Zone South-West',
-    coarse_lat: 22.641,
-    coarse_lng: 75.804,
-  },
+  { id: 'vijay_nagar', name_en: 'Vijay Nagar', name_hi: 'विजय नगर', zone_label: 'Zone East / Scheme 54', coarse_lat: 22.753, coarse_lng: 75.894 },
+  { id: 'palasia', name_en: 'Palasia (New & Old)', name_hi: 'पलासिया', zone_label: 'Zone Central', coarse_lat: 22.724, coarse_lng: 75.884 },
+  { id: 'rajwada', name_en: 'Rajwada & Sarafa', name_hi: 'राजवाड़ा एवं सराफा', zone_label: 'Zone Heritage Core', coarse_lat: 22.718, coarse_lng: 75.855 },
+  { id: 'bhawarkuan', name_en: 'Bhawarkuan Square', name_hi: 'भंवरकुआं चौराहा', zone_label: 'Zone South', coarse_lat: 22.692, coarse_lng: 75.868 },
+  { id: 'sudama_nagar', name_en: 'Sudama Nagar', name_hi: 'सुदामा नगर', zone_label: 'Zone West', coarse_lat: 22.696, coarse_lng: 75.833 },
+  { id: 'geeta_bhawan', name_en: 'Geeta Bhawan', name_hi: 'गीता भवन', zone_label: 'Zone Central', coarse_lat: 22.716, coarse_lng: 75.881 },
+  { id: 'sapna_sangeeta', name_en: 'Sapna Sangeeta Road', name_hi: 'सपना संगीता रोड', zone_label: 'Zone Central-South', coarse_lat: 22.704, coarse_lng: 75.871 },
+  { id: 'nipania', name_en: 'Nipania', name_hi: 'निपानिया', zone_label: 'Zone North-East', coarse_lat: 22.768, coarse_lng: 75.913 },
+  { id: 'mahalaxmi_nagar', name_en: 'Mahalaxmi Nagar', name_hi: 'महालक्ष्मी नगर', zone_label: 'Zone East', coarse_lat: 22.755, coarse_lng: 75.908 },
+  { id: 'rau', name_en: 'Rau', name_hi: 'राऊ', zone_label: 'Zone South-West', coarse_lat: 22.641, coarse_lng: 75.804 },
+  { id: 'lig_patnipura', name_en: 'LIG & Patnipura', name_hi: 'एलआईजी एवं पाटनीपुरा', zone_label: 'Zone North-Central', coarse_lat: 22.739, coarse_lng: 75.889 },
+  { id: 'khajrana', name_en: 'Khajrana', name_hi: 'खजराना', zone_label: 'Zone East', coarse_lat: 22.729, coarse_lng: 75.906 },
+  { id: 'bengali_square', name_en: 'Bengali Square', name_hi: 'बंगाली चौराहा', zone_label: 'Zone East', coarse_lat: 22.715, coarse_lng: 75.912 },
+  { id: 'tilak_nagar', name_en: 'Tilak Nagar & Saket', name_hi: 'तिलक नगर एवं साकेत', zone_label: 'Zone Central-East', coarse_lat: 22.721, coarse_lng: 75.896 },
+  { id: 'pipliyahana', name_en: 'Pipliyahana', name_hi: 'पिपलियाहाना', zone_label: 'Zone South-East', coarse_lat: 22.703, coarse_lng: 75.902 },
+  { id: 'navlakha', name_en: 'Navlakha & Teen Imli', name_hi: 'नवलखा एवं तीन इमली', zone_label: 'Zone South-East', coarse_lat: 22.699, coarse_lng: 75.882 },
+  { id: 'annapurna', name_en: 'Annapurna & Usha Nagar', name_hi: 'अन्नपूर्णा एवं उषा नगर', zone_label: 'Zone South-West', coarse_lat: 22.693, coarse_lng: 75.845 },
+  { id: 'malharganj', name_en: 'Malharganj & Chhatribagh', name_hi: 'मल्हारगंज एवं छत्रीबाग', zone_label: 'Zone West-Core', coarse_lat: 22.717, coarse_lng: 75.842 },
+  { id: 'aerodrome', name_en: 'Aerodrome & Airport Road', name_hi: 'एरोड्रम एवं एयरपोर्ट रोड', zone_label: 'Zone North-West', coarse_lat: 22.728, coarse_lng: 75.814 },
+  { id: 'banganga', name_en: 'Banganga & Pardesipura', name_hi: 'बाणगंगा एवं परदेशीपुरा', zone_label: 'Zone North', coarse_lat: 22.748, coarse_lng: 75.857 },
+  { id: 'super_corridor', name_en: 'MR-10 & Super Corridor', name_hi: 'एमआर-10 एवं सुपर कॉरिडोर', zone_label: 'Zone North-West', coarse_lat: 22.773, coarse_lng: 75.839 },
+  { id: 'lasudia', name_en: 'Lasudia & Dewas Naka', name_hi: 'लसूड़िया एवं देवास नाका', zone_label: 'Zone North-East', coarse_lat: 22.779, coarse_lng: 75.907 },
+  { id: 'silicon_city', name_en: 'Silicon City & Rajendra Nagar', name_hi: 'सिलिकॉन सिटी एवं राजेंद्र नगर', zone_label: 'Zone South-West', coarse_lat: 22.668, coarse_lng: 75.826 },
+  { id: 'bicholi_mardana', name_en: 'Bicholi Mardana', name_hi: 'बिचौली मर्दाना', zone_label: 'Zone South-East', coarse_lat: 22.695, coarse_lng: 75.925 },
 ];
+
+export const STAFF_ROLE_LABELS: Record<
+  'municipal_head' | 'field_operator' | 'inspector',
+  { label: string; permissionsSummary: string }
+> = {
+  municipal_head: {
+    label: 'Municipal Head (Area Supervisor)',
+    permissionsSummary:
+      'Can review, route, assign teams, update status, and resolve/close cases in their assigned area only.',
+  },
+  field_operator: {
+    label: 'Field Operator (Triage & Execution)',
+    permissionsSummary:
+      'Can review, assign, and advance active cases in their assigned area (cannot reopen or reject cases).',
+  },
+  inspector: {
+    label: 'Area Inspector (Verify & Notes Only)',
+    permissionsSummary:
+      'Can inspect cases, view exact GPS, and add staff notes in their assigned area (cannot change ticket status).',
+  },
+};
 
 export const ISSUE_CATEGORIES: Record<
   IssueCategory,

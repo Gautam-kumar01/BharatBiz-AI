@@ -101,7 +101,7 @@ export function verifyOperatorSessionToken(
     if (
       !parsed.exp ||
       Date.now() > parsed.exp ||
-      (parsed.role !== 'admin' && parsed.role !== 'operator')
+      !['admin', 'municipal_head', 'field_operator', 'inspector'].includes(parsed.role)
     ) {
       return null;
     }
