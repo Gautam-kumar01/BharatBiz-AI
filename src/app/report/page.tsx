@@ -38,8 +38,23 @@ function ReportWizardInner() {
   const { lang, t } = useLanguage();
   const searchParams = useSearchParams();
 
+  const initialCatParam = searchParams.get('category');
+  const initialCatValid =
+    initialCatParam === 'road_damage' ||
+    initialCatParam === 'waste_sanitation' ||
+    initialCatParam === 'streetlight'
+      ? initialCatParam
+      : null;
+  const initialLocParam = searchParams.get('locality');
+  const initialLocValid =
+    initialLocParam && INDORE_LOCALITIES.some((l) => l.id === initialLocParam)
+      ? initialLocParam
+      : 'vijay_nagar';
+
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [selectedCategory, setSelectedCategory] = useState<IssueCategory | 'auto'>('auto');
+  const [selectedCategory, setSelectedCategory] = useState<IssueCategory | 'auto'>(
+    initialCatValid || 'auto'
+  );
   const [description, setDescription] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [photoFileName, setPhotoFileName] = useState<string>('');
@@ -52,7 +67,7 @@ function ReportWizardInner() {
     provider: string;
   } | null>(null);
 
-  const [localityId, setLocalityId] = useState('vijay_nagar');
+  const [localityId, setLocalityId] = useState(initialLocValid);
   const [landmark, setLandmark] = useState('');
   const [exactCoords, setExactCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
@@ -65,7 +80,9 @@ function ReportWizardInner() {
   const [duplicates, setDuplicates] = useState<PossibleDuplicate[]>([]);
   const [aiSkipped, setAiSkipped] = useState(false);
 
-  const [finalCategory, setFinalCategory] = useState<IssueCategory>('waste_sanitation');
+  const [finalCategory, setFinalCategory] = useState<IssueCategory>(
+    initialCatValid || 'waste_sanitation'
+  );
   const [finalSummary, setFinalSummary] = useState('');
   const [finalPriority, setFinalPriority] = useState<PriorityLevel>('standard');
 
@@ -85,17 +102,13 @@ function ReportWizardInner() {
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
 
-  useEffect(() => {
-    const cat = searchParams.get('category');
-    if (cat === 'road_damage' || cat === 'waste_sanitation' || cat === 'streetlight') {
-      setSelectedCategory(cat);
-      setFinalCategory(cat);
+  const handleCategorySelect = (cat: IssueCategory | 'auto') => {
+    setSelectedCategory(cat);
+    if (cat !== 'auto') setFinalCategory(cat);
+    if (photoDataUrl) {
+      verifyPhotoWithAi(photoDataUrl, photoFileName, cat);
     }
-    const loc = searchParams.get('locality');
-    if (loc && INDORE_LOCALITIES.some((l) => l.id === loc)) {
-      setLocalityId(loc);
-    }
-  }, [searchParams]);
+  };
 
   const computeVisualStats = (dataUrl: string) =>
     new Promise<{
@@ -179,13 +192,6 @@ function ReportWizardInner() {
       setPhotoChecking(false);
     }
   };
-
-  useEffect(() => {
-    if (photoDataUrl) {
-      verifyPhotoWithAi(photoDataUrl, photoFileName, selectedCategory);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory]);
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPhotoError(null);
@@ -544,7 +550,7 @@ function ReportWizardInner() {
             <div className="grid gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => setSelectedCategory('auto')}
+                onClick={() => handleCategorySelect('auto')}
                 className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                   selectedCategory === 'auto'
                     ? 'border-[#EA580C] bg-[#FFFBEB]'
@@ -562,7 +568,7 @@ function ReportWizardInner() {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
+                  onClick={() => handleCategorySelect(cat.id)}
                   className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                     selectedCategory === cat.id
                       ? 'border-[#EA580C] bg-[#FFFBEB]'

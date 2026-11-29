@@ -1,21 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Globe, Menu, ShieldAlert, X } from 'lucide-react';
 import { COPY } from '@/lib/i18n';
 import { useLanguage } from './LanguageContext';
 
+const emptySubscribe = () => () => {};
+
 export function SiteHeader() {
   const { lang, setLang } = useLanguage();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const activeLang = mounted ? lang : 'en';
   const t = COPY[activeLang];

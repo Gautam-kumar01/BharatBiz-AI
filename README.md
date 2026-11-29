@@ -8,13 +8,13 @@
 
 ## 1. Problem & Core Verifiable Loop
 
-Street-level civic issues (potholes, overflowing waste points, broken streetlights) hurt both residents and neighborhood MSMEs, while reporting often lacks structure or transparent follow-up. **BharatBiz AI** implements a verifiable, privacy-aware loop:
+Street-level civic issues (potholes, overflowing waste points, broken streetlights) hurt both residents and neighborhood MSMEs, while reporting often lacks structure or transparent follow-up. **BharatBiz AI** implements a verifiable, privacy-aware loop across **24 Indore localities**:
 
 ```mermaid
 flowchart LR
-  A["Resident Report (EN / HI / Hinglish + Voice + Photo)"] --> B["API Validation, Rate Limit & Gibberish Guard"]
+  A["Resident Report (EN / HI / Hinglish + Voice + Photo + Auto-GPS)"] --> B["API Validation, Rate Limit & Gibberish Guard"]
   B --> C["Gemini Flash Vision & Triage + Deterministic Fallback"]
-  C --> D["Human Operator Console (Auth + FSM + Duplicate Review)"]
+  C --> D["Admin-Provisioned Area Console (RBAC + Scoped Roles + FSM)"]
   D --> E["Neon PostgreSQL + Audited Status Events"]
   E --> F["Public 5-Stage Tracker (Coarse Locality Only, Zero PII)"]
 ```
@@ -24,23 +24,27 @@ flowchart LR
 ## 2. Implemented Features (P0 & P1)
 
 ### Resident Experience (`/`, `/report`, `/track`)
-- **Bilingual UI (English & Hindi)** with zero-hydration-mismatch toggle and **Hinglish/Hindi/English** input support.
+- **Bilingual UI (English & Hindi)** with zero-hydration-mismatch toggle (`useSyncExternalStore`) and **Hinglish/Hindi/English** input support.
 - **3 P0 Categories** (`Road Damage`, `Waste / Sanitation`, `Streetlight / Public Lighting`) + *"Help me classify it"* AI mode.
 - **Voice-to-Text (P1)** via Web Speech API (`hi-IN` / `en-IN`) with an editable transcript step.
 - **Civic & Legal Responsibility Notice + Gibberish Guard**: Prevents keyboard-mashing/spam descriptions on both client and server.
 - **AI Photo Relevance & Document Check (`POST /api/verify-photo`)**: Uses `gemini-flash-latest` Vision (with deterministic visual/filename fallback) to reject personal documents (e.g., IDs/bills/forms) or unrelated images that do not match the selected category.
-- **GPS Auto-Detect + Locality Matching**: Explicit user-triggered browser geolocation automatically matches the nearest Indore locality while keeping exact GPS coordinates staff-only.
-- **Editable AI Review Card & Skip AI**: Side-by-side original text, confidence indicator, duplicate candidate hints, and a **Skip AI suggestions** option.
-- **SMS Confirmation & Public 5-Stage Roadmap (`/track/[code]`)**: Optional `+91` mobile number triggers an SMS via Fast2SMS/Twilio (or an explicitly labeled simulated demo SMS preview), returning a non-guessable `BBZ-XXXX-XXXX` code. The public tracker displays a **5-stage progress roadmap** (Completed ✓ / Current / Pending), **Print Receipt**, **Share Link**, and **Resolution Feedback**.
+- **Auto-Detect Exact GPS + Locality Matching**: Explicit user-triggered browser geolocation automatically matches the nearest Indore locality (out of **24 Indore areas**) and stores exact `lat, lng` privately for the area officer.
+- **SMS Confirmation & Public 5-Stage Roadmap (`/track/[code]`)**: Optional `+91` mobile number triggers an SMS via Fast2SMS/Twilio (or simulated demo SMS preview), returning a non-guessable `BBZ-XXXX-XXXX` code. The public tracker displays a **5-stage progress roadmap** (Completed ✓ / Current / Pending), **Print Receipt**, **Share Link**, and **Resolution Feedback**.
 
-### Operator & Decision-Maker Experience (`/operator`, `/overview`, `/impact`)
-- **Authenticated Operations Console (`/operator`)**: Protected by HMAC-SHA256 signed `HttpOnly` session cookies, finite state machine (`ALLOWED_TRANSITIONS`) validation, duplicate `Link`/`Dismiss` controls, preset quick-update chips, visually separated **Staff-Only Internal Notes**, and **CSV Export (P1)**.
-- **Locality Overview (`/overview`)**: Live category, status, 4-day trend, and coarse Indore locality counts labeled **Sample Demo Data**.
-- **Impact, Architecture & MP Roadmap (`/impact`)**: Live DB/AI health status, MSME civic connection, and Indore → Ujjain → Bhopal → Jabalpur/Gwalior expansion plan.
+### Admin & Scoped Operator Experience (`/operator`, `/overview`, `/impact`)
+- **Admin-Only Access Control (`ADMIN_EMAIL` / `ADMIN_PASSWORD`)**: Public users cannot self-register. Only the Admin can provision, revoke, re-enable, or permanently **Delete** area operators (`POST/PATCH/DELETE /api/admin/operators`).
+- **3 Granular Non-Admin Roles** (Zero Privilege Escalation):
+  - **Municipal Head (`municipal_head`)**: Review, route, assign teams, update status, and resolve/close cases in their assigned Indore area only.
+  - **Field Operator (`field_operator`)**: Advance active cases in their assigned area (cannot reject or reopen closed cases).
+  - **Area Inspector (`inspector`)**: Inspect exact GPS/photos and add Staff-Only Notes in their assigned area (cannot change status or department).
+- **Branded Assignment Email + 6-Digit Email OTP Password Reset**: Sends HTML emails with inline **BharatBiz AI** logo (`cid:bharatbiz-logo`) and full portal sign-in link via Gmail SMTP (`nodemailer`, using a 16-char Google App Password), plus `/api/operator/reset-password/*` 6-digit OTP reset.
+- **Admin Audit & Indore Area Coverage (`/api/admin/overview`)**: Shows total problems, active operators, 24-area coverage table, live security audit log, and **CSV Exports** (Queue CSV + Audit Log CSV).
+- **Locality Overview (`/overview`) & Impact Roadmap (`/impact`)**: Live category/status/4-day trend charts and MP expansion roadmap (`Indore → Ujjain → Bhopal → Jabalpur & Gwalior`).
 
 ---
 
-## 3. Setup & Environment Variables
+## 3. Setup, Gmail SMTP & Vercel Deployment
 
 ```bash
 npm install
@@ -48,30 +52,22 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:3000`.
-
 ### `.env` Configuration
-| Variable | Purpose | Fallback if Unset |
-|---|---|---|
-| `DATABASE_URL` | Neon PostgreSQL connection string | Local `.data/bharatbiz-db.json` file store |
-| `GEMINI_API_KEY` | Enables live `gemini-flash-latest` triage & Vision photo check | Deterministic rules & visual heuristic fallback |
-| `FAST2SMS_API_KEY` | Optional real SMS confirmation dispatch | Simulated demo SMS preview |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | Optional Twilio SMS dispatch | Simulated demo SMS preview |
-| `SESSION_SECRET` | Signs operator `HttpOnly` cookies | Built-in dev secret (rotate for prod) |
-| `DEMO_OPERATOR_PASS` | Demo operator password (never commit real secrets) | Seeded demo password |
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Neon PostgreSQL connection string (auto-creates 3 tables + seeds 6 demo records) |
+| `GEMINI_API_KEY` | Enables live `gemini-flash-latest` triage & Vision photo check (deterministic fallback if unset) |
+| `SESSION_SECRET` | Signs `HttpOnly` staff session cookies (use 32+ random chars in prod) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Root Admin credentials for `/operator` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Gmail SMTP (`smtp.gmail.com`, `465`, your Gmail, and a **16-char Google App Password** — not regular password) |
+| `FAST2SMS_API_KEY` or `TWILIO_*` | Optional real SMS confirmation (simulated preview if unset) |
 
----
-
-## 4. Security, Privacy & CI/CD
-
+### Security & CI/CD
+- **HTTP Security Headers** ([next.config.ts](file:///d:/BharatBiz%20AI/next.config.ts)): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.
 - **Public vs. Internal Separation**: `toPublicProjection()` strips `internal_notes`, `exact_lat`/`exact_lng`, `reporter_phone_masked`, and raw uploaded attachments from `/api/track/[code]`.
-- **Input & Upload Controls**: Magic-byte image verification (JPG/PNG/WebP ≤ 2 MB), sliding-window rate limiting, and server-side FSM transition checks.
-- **CI/CD Pipeline**: [ci-cd.yml](file:///d:/BharatBiz%20AI/.github/workflows/ci-cd.yml) runs `tsc --noEmit`, `eslint`, `next build`, and live API/route smoke tests on every push/PR to `main`/`master`.
+- **CI/CD Pipeline** ([ci-cd.yml](file:///d:/BharatBiz%20AI/.github/workflows/ci-cd.yml)): Runs `tsc --noEmit`, `eslint`, `npm run build`, and live API/route smoke checks on every push to `main`.
 
----
-
-## 5. 3-Minute Live Demo Flow
-1. **Landing (`/`)**: Show the circular BharatBiz AI brand, live Neon PostgreSQL counters, and **Indore Locality Explorer**.
-2. **Report (`/report`)**: Select *Waste / Sanitation*, use a Hinglish/Voice sample, upload a matching photo (or show AI Vision rejecting an unrelated photo), click **Use my current location**, inspect the **AI Review Card** + duplicate hint, optionally enter a phone number for the **SMS preview**, and submit to get a `BBZ-XXXX-XXXX` code.
-3. **Operator (`/operator`)**: Sign in with the demo reviewer account, verify the AI suggestion, assign *Sanitation & Solid Waste (Demo)*, add a staff-only note, and advance the status.
-4. **Tracker (`/track/[code]`) & Impact (`/impact`)**: Refresh the public tracker to watch the 5-stage roadmap tick forward without exposing staff notes or exact GPS, then close on `/impact` with the MP regional roadmap.
+### Deploy to Vercel
+1. Import `https://github.com/Gautam-kumar01/BharatBiz-AI` in [vercel.com/new](https://vercel.com/new).
+2. Add the `.env` variables above in Vercel Project Settings → Environment Variables.
+3. Click **Deploy** (`next build --webpack`).

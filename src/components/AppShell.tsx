@@ -1,19 +1,21 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Lock, PhoneCall, ShieldCheck } from 'lucide-react';
 import { COPY } from '@/lib/i18n';
 import { LanguageProvider, useLanguage } from './LanguageContext';
 import { SiteHeader } from './SiteHeader';
 
+const emptySubscribe = () => () => {};
+
 function SiteFooter() {
   const { lang: rawLang } = useLanguage();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const lang = mounted ? rawLang : 'en';
   const t = COPY[lang];

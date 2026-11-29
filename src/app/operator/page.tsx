@@ -142,6 +142,18 @@ export default function OperatorConsolePage() {
     }
   }, []);
 
+  const selectReport = useCallback((rep: ReportRecord) => {
+    setSelectedId(rep.id);
+    setEditCategory(rep.category);
+    setEditPriority(rep.priority);
+    setEditDept(rep.assigned_department || '');
+    setNextStatus('');
+    setResidentMsg('');
+    setInternalNote('');
+    setResolutionNote(rep.resolution_note || '');
+    setActionFeedback(null);
+  }, []);
+
   const fetchReports = useCallback(async () => {
     if (!operator) return;
     setLoadingReports(true);
@@ -159,22 +171,61 @@ export default function OperatorConsolePage() {
       const list = Array.isArray(data.reports) ? (data.reports as ReportRecord[]) : [];
       setReports(list);
       if (list.length > 0 && !list.some((r) => r.id === selectedId)) {
-        setSelectedId(list[0].id);
+        selectReport(list[0]);
       }
     } finally {
       setLoadingReports(false);
     }
-  }, [operator, queueTab, categoryFilter, searchQuery, selectedId]);
+  }, [operator, queueTab, categoryFilter, searchQuery, selectedId, selectReport]);
 
   useEffect(() => {
-    fetchSession();
-  }, [fetchSession]);
+    let active = true;
+    fetch('/api/operator/session')
+      .then((res) => res.json())
+      .then((data) => {
+        if (active) setOperator(data.authenticated ? data.operator : null);
+      })
+      .catch(() => {
+        if (active) setOperator(null);
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
-    if (operator) {
-      fetchReports();
-    }
-  }, [operator, fetchReports]);
+    if (!operator) return;
+    let active = true;
+    const params = new URLSearchParams();
+    if (queueTab) params.set('status', queueTab);
+    if (categoryFilter) params.set('category', categoryFilter);
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+
+    fetch(`/api/operator/reports?${params.toString()}`)
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401) {
+          setOperator(null);
+          return;
+        }
+        const data = await res.json();
+        if (!active) return;
+        const list = Array.isArray(data.reports) ? (data.reports as ReportRecord[]) : [];
+        setReports(list);
+        if (list.length > 0 && !list.some((r) => r.id === selectedId)) {
+          selectReport(list[0]);
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingReports(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [operator, queueTab, categoryFilter, searchQuery, selectedId, selectReport]);
 
   const fetchProvisionedOperators = useCallback(async () => {
     if (operator?.role !== 'admin') return;
@@ -197,10 +248,25 @@ export default function OperatorConsolePage() {
   }, [operator?.role]);
 
   useEffect(() => {
-    if (operator?.role === 'admin') {
-      fetchProvisionedOperators();
-    }
-  }, [operator?.role, fetchProvisionedOperators]);
+    if (operator?.role !== 'admin') return;
+    let active = true;
+    Promise.all([fetch('/api/admin/operators'), fetch('/api/admin/overview')])
+      .then(async ([opsRes, ovRes]) => {
+        if (!active) return;
+        if (opsRes.ok) {
+          const data = await opsRes.json();
+          if (active) setOperatorsList(Array.isArray(data.operators) ? data.operators : []);
+        }
+        if (ovRes.ok) {
+          const ovData = await ovRes.json();
+          if (active) setAdminOverview(ovData);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [operator?.role]);
 
   const handleGrantOperator = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -273,19 +339,6 @@ export default function OperatorConsolePage() {
   };
 
   const selected = reports.find((r) => r.id === selectedId) || null;
-
-  useEffect(() => {
-    if (selected) {
-      setEditCategory(selected.category);
-      setEditPriority(selected.priority);
-      setEditDept(selected.assigned_department || '');
-      setNextStatus('');
-      setResidentMsg('');
-      setInternalNote('');
-      setResolutionNote(selected.resolution_note || '');
-      setActionFeedback(null);
-    }
-  }, [selected?.id]);
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -367,6 +420,31 @@ export default function OperatorConsolePage() {
     } finally {
       setLoggingIn(false);
     }
+  };
+
+  const handleExportAuditCsv = () => {
+    if (!adminOverview || adminOverview.audit_events.length === 0) return;
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const header = ['id', 'action', 'actor_id', 'actor_role', 'target_id', 'outcome', 'timestamp'].join(',');
+    const rows = adminOverview.audit_events.map((ev) =>
+      [
+        esc(ev.id),
+        esc(ev.action),
+        esc(ev.actor_id),
+        esc(ev.actor_role),
+        esc(ev.target_id || ''),
+        esc(ev.outcome),
+        esc(ev.timestamp),
+      ].join(',')
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bharatbiz-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleLogout = async () => {
@@ -902,6 +980,14 @@ export default function OperatorConsolePage() {
               <span className="rounded-lg bg-stone-100 border border-stone-200 px-3 py-1.5 font-bold text-[#57534E]">
                 Audit Events: {adminOverview.audit_events.length}
               </span>
+              <button
+                type="button"
+                onClick={handleExportAuditCsv}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#1B4332] bg-[#EDF5F0] px-2.5 py-1.5 font-semibold text-[#1B4332] hover:bg-[#DCECE2] cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export Audit CSV</span>
+              </button>
             </div>
           </div>
 
@@ -1058,7 +1144,7 @@ export default function OperatorConsolePage() {
               <button
                 key={rep.id}
                 type="button"
-                onClick={() => setSelectedId(rep.id)}
+                onClick={() => selectReport(rep)}
                 className={`w-full text-left rounded-xl border p-4 space-y-2 transition-colors cursor-pointer ${
                   selected?.id === rep.id
                     ? 'border-[#EA580C] bg-[#FFFBEB] shadow-sm'
