@@ -44,11 +44,11 @@ export function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
         <Link href="/" className="flex items-center gap-3 min-w-0 group">
           {/* Circular Logo */}
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1C1917] ring-2 ring-[#F59E0B] shadow-sm group-hover:ring-[#EA580C] transition-all">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 ring-2 ring-[#F59E0B] shadow-sm group-hover:ring-[#EA580C] transition-all">
             <img
               src="/bharatbiz-logo.png"
               alt="BharatBiz AI Logo"
-              className="h-full w-full object-cover scale-110"
+              className="h-full w-full object-contain"
             />
           </span>
           <span className="flex flex-col min-w-0">

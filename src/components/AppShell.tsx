@@ -27,7 +27,7 @@ function SiteFooter() {
           {/* Brand */}
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0C0A09] p-1 ring-2 ring-[#F59E0B]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 ring-2 ring-[#F59E0B]">
                 <img
                   src="/bharatbiz-logo.png"
                   alt="BharatBiz AI Logo"

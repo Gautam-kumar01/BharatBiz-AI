@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import {
   Activity,
   ArrowRight,
-  CheckCircle2,
   Construction,
   FileCheck2,
   Lightbulb,
@@ -36,10 +35,8 @@ export default function HomePage() {
   const router = useRouter();
   const [recent, setRecent] = useState<RecentItem[]>([]);
   const [metrics, setMetrics] = useState<OverviewMetrics | null>(null);
-  const [dbMode, setDbMode] = useState<string>('loading');
   const [quickCode, setQuickCode] = useState('');
   const [selectedLocId, setSelectedLocId] = useState('vijay_nagar');
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const loadLive = () => {
@@ -54,13 +51,6 @@ export default function HomePage() {
         .then((r) => r.json())
         .then((d) => {
           if (d && typeof d.total_reports === 'number') setMetrics(d);
-        })
-        .catch(() => {});
-
-      fetch('/api/health', { cache: 'no-store' })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d?.database_mode) setDbMode(d.database_mode);
         })
         .catch(() => {});
     };
@@ -79,12 +69,6 @@ export default function HomePage() {
     waste_sanitation: <Trash2 className="h-5 w-5 text-[#1B4332]" aria-hidden="true" />,
     streetlight: <Lightbulb className="h-5 w-5 text-[#D97706]" aria-hidden="true" />,
   };
-
-  const openCount = metrics
-    ? metrics.total_reports -
-      (metrics.by_status.resolved || 0) -
-      (metrics.by_status.unable_to_proceed || 0)
-    : 4;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10 space-y-14">
@@ -181,130 +165,14 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right 3D Interactive Brand & Live Neon Data Card */}
-          <div className="lg:col-span-5 [perspective:1200px]">
-            <div
-              onMouseMove={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const x = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
-                const y = ((e.clientY - rect.top) / rect.height - 0.5) * -10;
-                setTilt({ x: y, y: x });
-              }}
-              onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-              style={{
-                transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-              }}
-              className="relative rounded-3xl bg-gradient-to-br from-[#292524] via-[#1C1917] to-[#0C0A09] p-6 text-white shadow-[0_24px_50px_-12px_rgba(234,88,12,0.35),0_12px_24px_-8px_rgba(28,25,23,0.6)] space-y-5 border border-[#F59E0B]/40 transition-transform duration-200 ease-out will-change-transform"
-            >
-              {/* 3D Top Rim Glow */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#FBBF24] to-transparent"
+          {/* Right Hero Illustration Banner */}
+          <div className="lg:col-span-5">
+            <div className="overflow-hidden rounded-3xl border border-[#FDE68A] bg-white shadow-[0_20px_45px_-15px_rgba(234,88,12,0.22)]">
+              <img
+                src="/bharatbiz-hero.png"
+                alt="BharatBiz AI — Your Voice. Better Streets. Cleaner India. Report, Verify, Resolve."
+                className="w-full h-auto object-cover"
               />
-
-              <div className="flex items-center gap-4">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0C0A09] p-1.5 ring-3 ring-[#F59E0B] shadow-[0_8px_20px_rgba(245,158,11,0.35)]">
-                  <img
-                    src="/bharatbiz-logo.png"
-                    alt="BharatBiz AI Logo"
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-                <div>
-                  <div className="text-base font-extrabold text-white tracking-tight">
-                    BharatBiz AI
-                  </div>
-                  <div className="text-xs font-medium text-[#FBBF24]">
-                    {lang === 'hi'
-                      ? 'इंदौर नागरिक समस्या-से-समाधान'
-                      : 'Indore Issue-to-Action Loop'}
-                  </div>
-                  <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#EA580C]/25 border border-[#F59E0B]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#FDE68A]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
-                    {dbMode === 'neon-postgresql'
-                      ? 'Live Neon PostgreSQL'
-                      : 'Live Prototype Metrics'}
-                  </span>
-                </div>
-              </div>
-
-              {/* 3D Floating Live Counters */}
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-2xl bg-gradient-to-b from-white/12 to-white/5 border border-white/15 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_14px_rgba(0,0,0,0.4)]">
-                  <div className="text-xl font-extrabold text-white">
-                    {metrics ? metrics.total_reports : '—'}
-                  </div>
-                  <div className="text-[10px] font-medium text-stone-300">
-                    {lang === 'hi' ? 'कुल केस' : 'Total Cases'}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-gradient-to-b from-[#F59E0B]/20 to-[#EA580C]/10 border border-[#F59E0B]/35 p-3 shadow-[inset_0_1px_0_rgba(253,230,138,0.25),0_6px_14px_rgba(0,0,0,0.4)]">
-                  <div className="text-xl font-extrabold text-[#FBBF24]">
-                    {metrics ? openCount : '—'}
-                  </div>
-                  <div className="text-[10px] font-medium text-amber-100">
-                    {lang === 'hi' ? 'सक्रिय' : 'In Review'}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-gradient-to-b from-emerald-500/20 to-emerald-900/10 border border-emerald-400/30 p-3 shadow-[inset_0_1px_0_rgba(167,243,208,0.2),0_6px_14px_rgba(0,0,0,0.4)]">
-                  <div className="text-xl font-extrabold text-[#34D399]">
-                    {metrics ? metrics.by_status.resolved || 0 : '—'}
-                  </div>
-                  <div className="text-[10px] font-medium text-emerald-100">
-                    {lang === 'hi' ? 'समाधान' : 'Resolved'}
-                  </div>
-                </div>
-              </div>
-
-              {/* 4-Step Loop */}
-              <div className="space-y-2 text-xs">
-                {[
-                  {
-                    label:
-                      lang === 'hi'
-                        ? '1. नागरिक रिपोर्ट (90 सेकंड)'
-                        : '1. Resident Report (Under 90s)',
-                    badge: 'EN/HI',
-                  },
-                  {
-                    label:
-                      lang === 'hi'
-                        ? '2. AI ट्रायज + फोटो सत्यापन'
-                        : '2. AI Triage + Photo Check',
-                    badge: 'Gemini',
-                  },
-                  {
-                    label:
-                      lang === 'hi'
-                        ? '3. मानव ऑपरेटर पुष्टि व रूटिंग'
-                        : '3. Human Operator Verification',
-                    badge: 'Audited',
-                  },
-                  {
-                    label:
-                      lang === 'hi'
-                        ? '4. सार्वजनिक ट्रैकिंग कोड'
-                        : '4. Public Status Timeline',
-                    badge: 'BBZ-ID',
-                  },
-                ].map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex items-center justify-between rounded-xl bg-white/7 px-3 py-2 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                  >
-                    <span className="flex items-center gap-2 text-stone-100">
-                      <CheckCircle2
-                        className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{row.label}</span>
-                    </span>
-                    <span className="rounded-md bg-[#EA580C]/35 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FDE68A]">
-                      {row.badge}
-                    </span>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
