@@ -1,26 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-ivory: #faf8f3;
+  --bg-paper: #ffffff;
+  --bg-warm-subtle: #fef3c7;
+  --ink-primary: #1c1917;
+  --ink-forest: #1b4332;
+  --ink-muted: #57534e;
+  --accent-orange: #ea580c;
+  --accent-yellow: #f59e0b;
+  --border-warm: #e7dfd1;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg-ivory);
+  --color-foreground: var(--ink-primary);
+  --font-sans: "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-ivory);
+  color: var(--ink-primary);
+  overflow-x: hidden;
+}
+
+/* Accessible high-contrast orange-yellow focus ring */
+*:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
 }

@@ -1,0 +1,276 @@
+export type Lang = 'en' | 'hi';
+
+export const COPY = {
+  en: {
+    brand: 'BharatBiz AI',
+    brandTag: 'Indore Issue-to-Action Loop',
+    demoBanner:
+      'Prototype Demo Environment — Uses synthetic sample data & simulated departments. Not an official Indore Municipal Corporation (IMC) service.',
+    nav: {
+      home: 'Home',
+      report: 'Report an issue',
+      track: 'Track a case',
+      overview: 'Locality overview',
+      operator: 'Operator console',
+    },
+    landing: {
+      eyebrow: 'Indore Civic Governance Prototype · BUILD 2036',
+      headline: 'Report a street issue in your own words. Track every human-verified step.',
+      subhead:
+        'Describe a pothole, overflowing waste point, or broken streetlight in English, Hindi, or Hinglish. AI prepares a structured draft for review—and a human operator confirms routing and updates.',
+      ctaPrimary: 'Report an issue',
+      ctaSecondary: 'Track an existing case',
+      howTitle: 'A verifiable hand-off, not a black box',
+      howSteps: [
+        {
+          title: '1. Resident reports',
+          desc: 'No account or phone number required. Share what you see and choose a locality.',
+        },
+        {
+          title: '2. AI suggests a draft',
+          desc: 'Proposes category, summary, and possible nearby duplicates. You can edit or skip AI.',
+        },
+        {
+          title: '3. Human operator reviews',
+          desc: 'An operator verifies details, assigns a demo team, and logs an auditable status update.',
+        },
+        {
+          title: '4. Public status trail',
+          desc: 'Track progress with your unique code—without exposing private coordinates or staff notes.',
+        },
+      ],
+      categoriesTitle: 'Supported P0 issue categories',
+      privacyTitle: 'Privacy by default',
+      privacyPoints: [
+        'Anonymous by default: no name, phone, or login needed to report.',
+        'Browser GPS is optional and never requested automatically.',
+        'Public tracking shows coarse locality only—exact pins & attachments stay staff-only.',
+        'Emergency notice: do not use this prototype for life-safety emergencies; call 112.',
+      ],
+    },
+    report: {
+      title: 'Report a street issue',
+      subtitle: 'Takes under 90 seconds. Available in English, Hindi, and Hinglish.',
+      steps: ['1. Issue & Photo', '2. Location', '3. AI Review', '4. Confirm'],
+      categoryLabel: 'Choose a category (or let AI help classify)',
+      helpClassify: 'Help me classify it',
+      helpClassifyDesc: 'AI will suggest one of the 3 supported categories from your description.',
+      descLabel: 'Describe what you see',
+      descPlaceholder:
+        'Example: "Vijay Nagar square ke paas main road pe bada pothole hai, 2-wheeler skid ho rahe hain"',
+      descHint: '10–1,000 characters. English, Hindi, or Hinglish all work.',
+      civicLegalNoticeTitle: 'Important Civic & Legal Notice',
+      civicLegalNotice:
+        'Please report only genuine street-level issues with accurate details. Submitting false, misleading, or gibberish complaints wastes public resources and may result in case rejection or legal/regulatory action under applicable civic & IT rules.',
+      photoLabel: 'Optional photo (max 1 image, JPG/PNG/WebP up to 2 MB)',
+      photoPrivacyWarning:
+        'Privacy reminder: please avoid capturing faces, vehicle number plates, or personal documents.',
+      photoButton: 'Choose photo',
+      photoRemove: 'Remove photo',
+      locationTitle: 'Where is this issue located?',
+      localityLabel: 'Select Indore locality',
+      landmarkLabel: 'Nearest landmark or street cue (optional)',
+      landmarkPlaceholder: 'e.g., Near Apollo Square bus stop',
+      geoButton: 'Use my current location (optional)',
+      geoActive: 'GPS pin captured (kept staff-only)',
+      geoPrivacyBox:
+        'What is shared publicly: only the general locality name and landmark. Exact GPS coordinates and uploaded photos remain restricted to authorized reviewers.',
+      nextToAi: 'Continue to AI review',
+      skipAiDirect: 'Skip AI & review manually',
+      aiCardTitle: 'AI Triage Suggestion (Draft for your review)',
+      aiFallbackNotice:
+        'Deterministic rules-based fallback used (external AI provider unavailable or bypassed). Your report works normally.',
+      aiDisclaimer:
+        'AI suggests; humans decide. Priority is a triage hint, not a guaranteed repair time.',
+      confidenceLabels: {
+        high_match: 'High match',
+        review_suggested: 'Review suggested',
+        uncertain: 'Uncertain — human review needed',
+      },
+      suggestedCategory: 'Suggested category',
+      suggestedSummary: 'One-sentence summary (editable)',
+      suggestedPriority: 'Suggested priority',
+      missingInfoTitle: 'Helpful details you could add',
+      duplicatesTitle: 'Possible nearby reports (for operator review)',
+      duplicatesHint: 'We never auto-merge or block your report. An operator decides if these are related.',
+      confirmTitle: 'Review & confirm submission',
+      confirmNote: 'Your report is not created until you click Submit Report below.',
+      consentLabel:
+        'I understand this is a hackathon prototype using synthetic/demo workflows, not an official municipal service, and I agree to the collection notice.',
+      submitBtn: 'Submit Report',
+      submitting: 'Submitting...',
+      back: 'Back',
+      next: 'Next',
+    },
+    confirm: {
+      title: 'Report submitted',
+      subtitle: 'Save your non-guessable tracking code to follow human review and status updates.',
+      codeLabel: 'Your tracking code',
+      copyCode: 'Copy code',
+      copied: 'Copied!',
+      trackNow: 'Open public tracker',
+      reportAnother: 'Report another issue',
+      whatNextTitle: 'What happens next?',
+      whatNextSteps: [
+        'Your report enters the Needs Review queue for a human operator.',
+        'An operator verifies the category, checks any nearby duplicates, and assigns a demo team.',
+        'Every status update appears on your public tracking page with a timestamp.',
+      ],
+    },
+    track: {
+      title: 'Track a civic case',
+      subtitle: 'Enter your tracking code (e.g., BBZ-4821-XK92) to view the public status trail.',
+      placeholder: 'Enter tracking code...',
+      searchBtn: 'Check status',
+      notFound:
+        'No matching case was found for that code. Please double-check the code or try one of the sample demo codes below.',
+      sampleCodesTitle: 'Try a seeded Indore demo case:',
+      publicBoundaryNote:
+        'Public view: shows coarse locality and resident-visible updates only. Exact coordinates, uploaded photos, and internal staff notes are hidden.',
+      timelineTitle: 'Auditable status trail',
+      detailsTitle: 'Case summary',
+      coarseLocation: 'General locality',
+      category: 'Category',
+      department: 'Assigned demo team',
+      priority: 'Triage priority',
+      submittedDesc: 'Submitted description',
+      resolutionNote: 'Resolution note',
+    },
+  },
+  hi: {
+    brand: 'भारतबिज़ AI (BharatBiz AI)',
+    brandTag: 'इंदौर समस्या-से-समाधान चक्र',
+    demoBanner:
+      'प्रोटोटाइप डेमो वातावरण — सिंथेटिक सैंपल डेटा और सिम्युलेटेड विभागों का उपयोग करता है। यह आधिकारिक इंदौर नगर निगम (IMC) सेवा नहीं है।',
+    nav: {
+      home: 'होम',
+      report: 'समस्या दर्ज करें',
+      track: 'स्थिति देखें',
+      overview: 'क्षेत्रीय सारांश',
+      operator: 'ऑपरेटर कंसोल',
+    },
+    landing: {
+      eyebrow: 'इंदौर नागरिक शासन प्रोटोटाइप · BUILD 2036',
+      headline: 'अपनी भाषा में सड़क की समस्या बताएं। हर मानवीय कदम को पारदर्शी रूप से ट्रैक करें।',
+      subhead:
+        'गड्ढे, भरते कचरे या खराब स्ट्रीटलाइट की जानकारी हिंदी, अंग्रेजी या हिंग्लिश में दें। AI समीक्षा के लिए ड्राफ्ट तैयार करता है—और मानव ऑपरेटर विभाग व स्थिति की पुष्टि करता है।',
+      ctaPrimary: 'समस्या दर्ज करें',
+      ctaSecondary: 'दर्ज केस ट्रैक करें',
+      howTitle: 'सत्यापन योग्य प्रक्रिया, ब्लैक बॉक्स नहीं',
+      howSteps: [
+        {
+          title: '1. नागरिक रिपोर्ट करता है',
+          desc: 'लॉगिन या फ़ोन नंबर की ज़रूरत नहीं। समस्या लिखें और क्षेत्र चुनें।',
+        },
+        {
+          title: '2. AI ड्राफ्ट सुझाता है',
+          desc: 'श्रेणी, सारांश और संभावित डुप्लिकेट सुझाता है। आप संपादित या स्किप कर सकते हैं।',
+        },
+        {
+          title: '3. मानव ऑपरेटर समीक्षा करता है',
+          desc: 'ऑपरेटर विवरण जांचकर डेमो टीम सौंपता है और स्थिति अपडेट दर्ज करता है।',
+        },
+        {
+          title: '4. सार्वजनिक स्थिति ट्रैक',
+          desc: 'यूनिक कोड से प्रगति देखें—निजी लोकेशन या स्टाफ नोट्स सार्वजनिक नहीं होते।',
+        },
+      ],
+      categoriesTitle: 'समर्थित P0 समस्या श्रेणियां',
+      privacyTitle: 'डिफ़ॉल्ट रूप से गोपनीयता',
+      privacyPoints: [
+        'गुमनाम रिपोर्टिंग: नाम, फ़ोन या लॉगिन आवश्यक नहीं।',
+        'ब्राउज़र GPS वैकल्पिक है और अपने आप कभी नहीं मांगा जाता।',
+        'सार्वजनिक ट्रैकर केवल सामान्य क्षेत्र दिखाता है—सटीक पिन व फ़ोटो स्टाफ तक सीमित हैं।',
+        'आपातकालीन सूचना: जीवन-सुरक्षा आपात स्थिति के लिए इसका उपयोग न करें; 112 पर कॉल करें।',
+      ],
+    },
+    report: {
+      title: 'सड़क की समस्या दर्ज करें',
+      subtitle: '90 सेकंड से कम समय में। हिंदी, अंग्रेजी और हिंग्लिश में उपलब्ध।',
+      steps: ['1. समस्या और फ़ोटो', '2. स्थान', '3. AI समीक्षा', '4. पुष्टि'],
+      categoryLabel: 'श्रेणी चुनें (या AI से वर्गीकरण में मदद लें)',
+      helpClassify: 'श्रेणी चुनने में मदद करें',
+      helpClassifyDesc: 'AI आपके विवरण से 3 समर्थित श्रेणियों में से एक का सुझाव देगा।',
+      descLabel: 'जो आप देख रहे हैं उसका विवरण लिखें',
+      descPlaceholder:
+        'उदाहरण: "विजय नगर चौराहे के पास मुख्य सड़क पर बड़ा गड्ढा है, दोपहिया फिसल रहे हैं"',
+      descHint: '10–1,000 अक्षर। हिंदी, अंग्रेजी या हिंग्लिश सभी स्वीकार्य हैं।',
+      civicLegalNoticeTitle: 'महत्वपूर्ण नागरिक एवं कानूनी सूचना',
+      civicLegalNotice:
+        'कृपया केवल वास्तविक और सही सड़क-स्तरीय समस्याएं ही दर्ज करें। गलत, भ्रामक या बेमतलब जानकारी देने से सार्वजनिक संसाधनों की बर्बादी होती है और आपका केस अस्वीकृत होने के साथ लागू नियमों के तहत कानूनी कार्रवाई भी हो सकती है।',
+      photoLabel: 'वैकल्पिक फ़ोटो (अधिकतम 1, JPG/PNG/WebP, 2 MB तक)',
+      photoPrivacyWarning:
+        'गोपनीयता चेतावनी: कृपया चेहरे, वाहन नंबर प्लेट या निजी दस्तावेज़ फ़ोटो में न लें।',
+      photoButton: 'फ़ोटो चुनें',
+      photoRemove: 'फ़ोटो हटाएं',
+      locationTitle: 'यह समस्या कहाँ स्थित है?',
+      localityLabel: 'इंदौर का क्षेत्र चुनें',
+      landmarkLabel: 'निकटतम लैंडमार्क या सड़क का संकेत (वैकल्पिक)',
+      landmarkPlaceholder: 'उदाहरण: अपोलो स्क्वायर बस स्टॉप के पास',
+      geoButton: 'मेरा वर्तमान स्थान उपयोग करें (वैकल्पिक)',
+      geoActive: 'GPS पिन कैप्चर किया गया (केवल स्टाफ के लिए)',
+      geoPrivacyBox:
+        'सार्वजनिक रूप से क्या दिखता है: केवल सामान्य क्षेत्र का नाम और लैंडमार्क। सटीक GPS और फ़ोटो केवल अधिकृत समीक्षकों को दिखते हैं।',
+      nextToAi: 'AI समीक्षा पर जाएं',
+      skipAiDirect: 'AI छोड़ें और स्वयं समीक्षा करें',
+      aiCardTitle: 'AI ट्रायज सुझाव (आपकी समीक्षा के लिए ड्राफ्ट)',
+      aiFallbackNotice:
+        'नियम-आधारित फ़ॉलबैक उपयोग किया गया (बाहरी AI उपलब्ध नहीं या छोड़ा गया)। आपकी रिपोर्ट सामान्य रूप से काम करेगी।',
+      aiDisclaimer:
+        'AI सुझाव देता है; निर्णय इंसान लेते हैं। प्राथमिकता केवल ट्रायज संकेत है, मरम्मत समय की गारंटी नहीं।',
+      confidenceLabels: {
+        high_match: 'उच्च मिलान',
+        review_suggested: 'समीक्षा सुझाई गई',
+        uncertain: 'अनिश्चित — मानवीय समीक्षा आवश्यक',
+      },
+      suggestedCategory: 'सुझाई गई श्रेणी',
+      suggestedSummary: 'एक-वाक्य सारांश (संपादन योग्य)',
+      suggestedPriority: 'सुझाई गई प्राथमिकता',
+      missingInfoTitle: 'अतिरिक्त जानकारी जो मददगार हो सकती है',
+      duplicatesTitle: 'संभावित नज़दीकी रिपोर्ट (ऑपरेटर समीक्षा के लिए)',
+      duplicatesHint: 'हम कभी अपने आप रिपोर्ट मर्ज या ब्लॉक नहीं करते। ऑपरेटर निर्णय लेता है।',
+      confirmTitle: 'समीक्षा करें और सबमिट की पुष्टि करें',
+      confirmNote: 'जब तक आप नीचे "रिपोर्ट सबमिट करें" पर क्लिक नहीं करते, रिपोर्ट नहीं बनेगी।',
+      consentLabel:
+        'मैं समझता/समझती हूँ कि यह सिम्युलेटेड डेटा वाला हैकाथॉन प्रोटोटाइप है, आधिकारिक नगर निगम सेवा नहीं है।',
+      submitBtn: 'रिपोर्ट सबमिट करें',
+      submitting: 'सबमिट हो रहा है...',
+      back: 'पीछे',
+      next: 'आगे',
+    },
+    confirm: {
+      title: 'रिपोर्ट सबमिट हो गई',
+      subtitle: 'मानवीय समीक्षा और स्थिति अपडेट देखने के लिए यह ट्रैकिंग कोड सहेजें।',
+      codeLabel: 'आपका ट्रैकिंग कोड',
+      copyCode: 'कोड कॉपी करें',
+      copied: 'कॉपी हो गया!',
+      trackNow: 'सार्वजनिक ट्रैकर खोलें',
+      reportAnother: 'एक और समस्या दर्ज करें',
+      whatNextTitle: 'आगे क्या होगा?',
+      whatNextSteps: [
+        'आपकी रिपोर्ट मानव ऑपरेटर की "समीक्षा आवश्यक" कतार में जाती है।',
+        'ऑपरेटर श्रेणी की पुष्टि करता है, नज़दीकी डुप्लिकेट जांचता है और डेमो टीम सौंपता है।',
+        'हर स्थिति अपडेट समय के साथ आपके सार्वजनिक ट्रैकिंग पेज पर दिखता है।',
+      ],
+    },
+    track: {
+      title: 'नागरिक केस ट्रैक करें',
+      subtitle: 'सार्वजनिक स्थिति देखने के लिए अपना ट्रैकिंग कोड (जैसे BBZ-4821-XK92) दर्ज करें।',
+      placeholder: 'ट्रैकिंग कोड दर्ज करें...',
+      searchBtn: 'स्थिति देखें',
+      notFound:
+        'इस कोड के लिए कोई केस नहीं मिला। कृपया कोड जांचें या नीचे दिए गए डेमो कोड आज़माएं।',
+      sampleCodesTitle: 'सैंपल इंदौर डेमो केस आज़माएं:',
+      publicBoundaryNote:
+        'सार्वजनिक दृश्य: केवल सामान्य क्षेत्र और नागरिक-दृश्य अपडेट दिखाए जाते हैं। सटीक निर्देशांक, फ़ोटो और स्टाफ नोट्स छिपे रहते हैं।',
+      timelineTitle: 'ऑडिट योग्य स्थिति इतिहास',
+      detailsTitle: 'केस सारांश',
+      coarseLocation: 'सामान्य क्षेत्र',
+      category: 'श्रेणी',
+      department: 'सौंपी गई डेमो टीम',
+      priority: 'ट्रायज प्राथमिकता',
+      submittedDesc: 'दर्ज विवरण',
+      resolutionNote: 'समाधान टिप्पणी',
+    },
+  },
+} as const;
