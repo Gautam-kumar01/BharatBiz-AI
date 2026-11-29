@@ -8,7 +8,11 @@ export const metadata: Metadata = {
     'BUILD 2036 Hackathon Prototype: Privacy-aware, bilingual (EN/HI/Hinglish) civic issue reporting, AI-assisted triage with deterministic fallback, human-confirmed routing, and transparent public tracking.',
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[#FAF8F3] text-[#1C1917] font-sans">
