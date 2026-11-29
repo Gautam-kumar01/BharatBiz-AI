@@ -391,7 +391,7 @@ export async function runTriageAdapter(params: {
           ? parsed.language_detected
           : deterministic.suggestion.language_detected,
         confidence: parsed.confidence,
-        provider: 'gemini-flash-latest',
+        provider: 'gemini-3.1-flash-lite-preview',
         fallback_used: false,
         created_at: new Date().toISOString(),
       },

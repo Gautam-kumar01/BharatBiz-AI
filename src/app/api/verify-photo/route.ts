@@ -71,8 +71,19 @@ function runDeterministicPhotoCheck(params: {
     };
   }
 
-  // Paper documents, ID cards (e.g., Voter ID, Aadhaar, LIC), receipts, and screenshots
-  if (lightLowSat > 0.34 || lowSatMid > 0.58) {
+  // Paper documents / white forms have high bright low-sat ratio (>45%)
+  if (lightLowSat > 0.45) {
+    return {
+      matches_category: false,
+      is_document_or_irrelevant: true,
+      detected_subject: 'Paper document, form, or bright flat surface',
+      reason: `This image looks like a paper document or bright flat surface—not an outdoor ${catLabel} photo. Please remove it and re-upload a clear street photo.`,
+      provider: 'deterministic-image-guard-v2',
+    };
+  }
+
+  // Gray ID cards / flat indoor surfaces have high mid-gray low-sat AND low texture/edge variance
+  if (lowSatMid > 0.65 && edgeScore < 14) {
     return {
       matches_category: false,
       is_document_or_irrelevant: true,
@@ -131,7 +142,7 @@ async function callGeminiVision(
   targetDesc: string
 ) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), 8500);
 
   try {
     const res = await fetch(
@@ -265,10 +276,10 @@ export async function POST(request: Request) {
       ? 'one of: road damage/potholes, overflowing waste/sanitation/drain, or broken/dark streetlight'
       : ISSUE_CATEGORIES[selectedCategory].label_en;
 
-  // Try gemini-flash-latest first, then gemini-2.5-flash if needed
+  // Try gemini-3.1-flash-lite-preview first (fast & reliable on Vercel), then gemini-flash-latest
   const primary = await callGeminiVision(
     apiKey,
-    'gemini-flash-latest',
+    'gemini-3.1-flash-lite-preview',
     imgCheck.mime,
     base64Data,
     targetDesc
@@ -279,7 +290,7 @@ export async function POST(request: Request) {
 
   const secondary = await callGeminiVision(
     apiKey,
-    'gemini-2.5-flash',
+    'gemini-flash-latest',
     imgCheck.mime,
     base64Data,
     targetDesc
